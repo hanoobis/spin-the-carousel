@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>גלגל ההגרלה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Suez+One&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #1B1035;
+    --bg-deep: #120a24;
+    --gold: #F2B705;
+    --coral: #E8464B;
+    --teal: #2EC4B6;
+    --cream: #FFF6E5;
+    --cream-dim: #d8cdb8;
+    --brass: #C9962C;
+    --wheel-colors: var(--gold), var(--coral), var(--teal);
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{
+    margin:0; padding:0;
+    background: radial-gradient(ellipse at 50% -10%, #2a1a4d 0%, var(--bg) 45%, var(--bg-deep) 100%);
+    color: var(--cream);
+    font-family: 'Heebo', sans-serif;
+    min-height: 100vh;
+  }
+
+  .stage{
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 36px 20px 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  header{
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  h1{
+    font-family: 'Suez One', serif;
+    font-size: clamp(30px, 6vw, 42px);
+    margin: 0 0 4px;
+    color: var(--gold);
+    letter-spacing: 0.5px;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.35);
+  }
+
+  .subtitle{
+    color: var(--cream-dim);
+    font-size: 14px;
+    margin: 0 0 28px;
+  }
+
+  /* ---------- WHEEL ---------- */
+  .wheel-wrap{
+    position: relative;
+    width: min(78vw, 320px);
+    aspect-ratio: 1/1;
+    margin: 10px 0 28px;
+    filter: drop-shadow(0 18px 30px rgba(0,0,0,0.55));
+  }
+
+  .pointer{
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 16px solid transparent;
+    border-right: 16px solid transparent;
+    border-top: 28px solid var(--brass);
+    z-index: 5;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,0.5));
+  }
+  .pointer::after{
+    content:"";
+    position:absolute;
+    top: -30px; left: -6px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--brass);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.5) inset;
+  }
+
+  .wheel-ring{
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(var(--brass) 0deg 6deg, #8a6314 6deg 12deg);
+    z-index: 1;
+  }
+
+  .wheel{
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    z-index: 2;
+    box-shadow: 0 0 0 6px var(--bg-deep) inset, 0 0 0 10px var(--brass) inset;
+    transition: transform 4.2s cubic-bezier(0.12, 0.72, 0.15, 1);
+    transform: rotate(0deg);
+  }
+
+  .wheel-hub{
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 15%; height: 15%;
+    transform: translate(-50%,-50%);
+    background: radial-gradient(circle at 35% 30%, #ffe89a, var(--brass) 70%);
+    border-radius: 50%;
+    z-index: 4;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+  }
+
+  .seg-label{
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 0; height: 0;
+    font-family: 'Suez One', serif;
+    color: var(--bg-deep);
+    font-size: clamp(16px, 3.4vw, 20px);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .seg-label span{
+    display:block;
+    transform: translateX(-50%);
+  }
+
+  /* ---------- SPIN BUTTON ---------- */
+  .spin-btn{
+    font-family: 'Suez One', serif;
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    color: var(--bg-deep);
+    background: linear-gradient(180deg, #ffd85e, var(--gold));
+    border: none;
+    border-radius: 999px;
+    padding: 14px 46px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #b8850a, 0 10px 18px rgba(0,0,0,0.4);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .spin-btn:active{
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #b8850a, 0 4px 10px rgba(0,0,0,0.4);
+  }
+  .spin-btn:disabled{
+    cursor: not-allowed;
+    opacity: 0.6;
+    transform: none;
+  }
+
+  /* ---------- RESULT TICKET ---------- */
+  .result{
+    margin-top: 26px;
+    width: 100%;
+    max-width: 420px;
+    background: var(--cream);
+    color: var(--bg-deep);
+    border-radius: 10px;
+    padding: 18px 22px;
+    position: relative;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    box-shadow: 0 12px 24px rgba(0,0,0,0.35);
+  }
+  .result.show{
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .result::before, .result::after{
+    content:"";
+    position:absolute;
+    top:50%;
+    width: 20px; height: 20px;
+    background: var(--bg-deep);
+    border-radius: 50%;
+    transform: translateY(-50%);
+    box-shadow: 0 0 0 4px var(--cream) inset;
+  }
+  .result::before{ left: -10px; background: radial-gradient(circle, transparent 58%, var(--cream) 60%); }
+  .result::after{ right: -10px; background: radial-gradient(circle, transparent 58%, var(--cream) 60%); }
+
+  .result .num{
+    font-family: 'Suez One', serif;
+    font-size: 15px;
+    color: var(--coral);
+    margin-bottom: 6px;
+  }
+  .result .text{
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .result .text.empty{
+    font-weight: 400;
+    color: #8a7f68;
+    font-style: normal;
+  }
+
+  /* ---------- EDIT PANEL ---------- */
+  .panel{
+    width: 100%;
+    max-width: 460px;
+    margin-top: 40px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 18px 18px 8px;
+  }
+
+  .panel h2{
+    font-family: 'Suez One', serif;
+    font-size: 18px;
+    margin: 0 0 4px;
+    color: var(--teal);
+  }
+  .panel p.hint{
+    font-size: 12.5px;
+    color: var(--cream-dim);
+    margin: 0 0 16px;
+  }
+
+  .row{
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .row input[type="text"].num-input{
+    width: 52px;
+    flex: none;
+    text-align: center;
+    font-family: 'Suez One', serif;
+    font-size: 16px;
+    background: var(--bg-deep);
+    color: var(--gold);
+    border: 1px solid var(--brass);
+    border-radius: 8px;
+    padding: 9px 4px;
+  }
+
+  .row input[type="text"].text-input{
+    flex: 1;
+    background: var(--bg-deep);
+    color: var(--cream);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 14px;
+    font-family: 'Heebo', sans-serif;
+  }
+  .row input.text-input::placeholder{ color: #6f6688; }
+
+  .row .swatch{
+    -webkit-appearance: none;
+    appearance: none;
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.2);
+    flex: none;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .row .swatch::-webkit-color-swatch-wrapper{ padding: 3px; }
+  .row .swatch::-webkit-color-swatch{ border: none; border-radius: 5px; }
+  .row .swatch::-moz-color-swatch{ border: none; border-radius: 5px; }
+
+  .row .remove-btn{
+    flex: none;
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    border: none;
+    background: rgba(232,70,75,0.18);
+    color: var(--coral);
+    font-size: 16px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .row .remove-btn:hover{ background: rgba(232,70,75,0.32); }
+
+  .panel-actions{
+    display:flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+    padding-bottom: 14px;
+  }
+
+  .add-btn{
+    background: none;
+    border: 1px dashed var(--teal);
+    color: var(--teal);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'Heebo', sans-serif;
+    font-weight: 600;
+  }
+  .add-btn:disabled{ opacity: 0.35; cursor: not-allowed; }
+
+  .count-note{
+    font-size: 12px;
+    color: var(--cream-dim);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .wheel{ transition: none; }
+    .result{ transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <header>
+    <h1>גלגל ההגרלה</h1>
+    <p class="subtitle">כתבו מה יוצא בכל מספר, ואז סובבו את הגלגל</p>
+  </header>
+
+  <div class="wheel-wrap">
+    <div class="pointer"></div>
+    <div class="wheel-ring"></div>
+    <div class="wheel" id="wheel"></div>
+    <div class="wheel-hub"></div>
+  </div>
+
+  <button class="spin-btn" id="spinBtn">סובבו!</button>
+
+  <div class="result" id="result">
+    <div class="num" id="resultNum"></div>
+    <div class="text" id="resultText"></div>
+  </div>
+
+  <div class="panel">
+    <h2>עריכת הגלגל</h2>
+    <p class="hint">שנו את המספר שמופיע על כל פלח, וכתבו מה "יוצא" אם ההגרלה עוצרת עליו.</p>
+    <div id="rows"></div>
+    <div class="panel-actions">
+      <button class="add-btn" id="addBtn">+ הוספת פלח</button>
+      <span class="count-note" id="countNote"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const COLORS = ['#F2B705', '#E8464B', '#2EC4B6'];
+  const MIN_SEG = 3;
+  const MAX_SEG = 12;
+
+  let segments = [
+    { number: '1', text: '', color: COLORS[0] },
+    { number: '2', text: '', color: COLORS[1] },
+    { number: '3', text: '', color: COLORS[2] },
+    { number: '4', text: '', color: COLORS[0] },
+    { number: '5', text: '', color: COLORS[1] },
+    { number: '6', text: '', color: COLORS[2] },
+  ];
+
+  let currentRotation = 0;
+  let spinning = false;
+
+  const wheelEl = document.getElementById('wheel');
+  const rowsEl = document.getElementById('rows');
+  const addBtn = document.getElementById('addBtn');
+  const countNote = document.getElementById('countNote');
+  const spinBtn = document.getElementById('spinBtn');
+  const resultEl = document.getElementById('result');
+  const resultNum = document.getElementById('resultNum');
+  const resultText = document.getElementById('resultText');
+
+  function renderWheel(){
+    const n = segments.length;
+    const segAngle = 360 / n;
+
+    // conic gradient background
+    let stops = [];
+    for(let i=0;i<n;i++){
+      const color = segments[i].color || COLORS[i % COLORS.length];
+      const start = (i*segAngle).toFixed(3);
+      const end = ((i+1)*segAngle).toFixed(3);
+      stops.push(`${color} ${start}deg ${end}deg`);
+    }
+    wheelEl.style.background = `conic-gradient(from 0deg, ${stops.join(', ')})`;
+
+    // clear old labels
+    wheelEl.querySelectorAll('.seg-label').forEach(el => el.remove());
+
+    // add number labels
+    segments.forEach((seg, i) => {
+      const centerAngle = i*segAngle + segAngle/2;
+      const label = document.createElement('div');
+      label.className = 'seg-label';
+      label.style.transform = `rotate(${centerAngle}deg) translateY(-38%)`;
+      const span = document.createElement('span');
+      span.textContent = seg.number || '?';
+      span.style.transform = `translateX(-50%) rotate(${-centerAngle}deg) rotate(${centerAngle > 90 && centerAngle < 270 ? 180 : 0}deg)`;
+      label.appendChild(span);
+      wheelEl.appendChild(label);
+    });
+  }
+
+  function renderRows(){
+    rowsEl.innerHTML = '';
+    segments.forEach((seg, i) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+
+      const colorInput = document.createElement('input');
+      colorInput.type = 'color';
+      colorInput.className = 'swatch';
+      colorInput.value = seg.color || COLORS[i % COLORS.length];
+      colorInput.title = 'צבע הפלח';
+      colorInput.addEventListener('input', () => {
+        segments[i].color = colorInput.value;
+        renderWheel();
+      });
+
+      const numInput = document.createElement('input');
+      numInput.type = 'text';
+      numInput.className = 'num-input';
+      numInput.value = seg.number;
+      numInput.maxLength = 4;
+      numInput.addEventListener('input', () => {
+        segments[i].number = numInput.value;
+        renderWheel();
+      });
+
+      const textInput = document.createElement('input');
+      textInput.type = 'text';
+      textInput.className = 'text-input';
+      textInput.placeholder = `מה יוצא במספר ${seg.number || i+1}?`;
+      textInput.value = seg.text;
+      textInput.addEventListener('input', () => {
+        segments[i].text = textInput.value;
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'remove-btn';
+      removeBtn.textContent = '×';
+      removeBtn.title = 'הסרת פלח';
+      removeBtn.disabled = segments.length <= MIN_SEG;
+      removeBtn.addEventListener('click', () => {
+        if(segments.length <= MIN_SEG) return;
+        segments.splice(i,1);
+        renderAll();
+      });
+
+      row.appendChild(colorInput);
+      row.appendChild(numInput);
+      row.appendChild(textInput);
+      row.appendChild(removeBtn);
+      rowsEl.appendChild(row);
+    });
+
+    addBtn.disabled = segments.length >= MAX_SEG;
+    countNote.textContent = `${segments.length} פלחים בגלגל`;
+  }
+
+  function renderAll(){
+    renderWheel();
+    renderRows();
+  }
+
+  addBtn.addEventListener('click', () => {
+    if(segments.length >= MAX_SEG) return;
+    segments.push({ number: String(segments.length+1), text: '', color: COLORS[segments.length % COLORS.length] });
+    renderAll();
+  });
+
+  function spin(){
+    if(spinning) return;
+    spinning = true;
+    spinBtn.disabled = true;
+    resultEl.classList.remove('show');
+
+    const n = segments.length;
+    const segAngle = 360 / n;
+    const idx = Math.floor(Math.random() * n);
+
+    const A = idx*segAngle + segAngle/2; // current angular position of this segment's center, clockwise from top
+    const targetMod = ((360 - A) % 360 + 360) % 360;
+    const currentMod = ((currentRotation % 360) + 360) % 360;
+    let diff = targetMod - currentMod;
+    diff = ((diff % 360) + 360) % 360;
+
+    const extraSpins = 4 + Math.floor(Math.random()*2);
+    const newRotation = currentRotation + extraSpins*360 + diff;
+    currentRotation = newRotation;
+
+    wheelEl.style.transition = 'transform 10s cubic-bezier(0.12, 0.72, 0.15, 1)';
+    wheelEl.style.transform = `rotate(${currentRotation}deg)`;
+
+    playTensionMusic(10);
+
+    setTimeout(() => {
+      spinning = false;
+      spinBtn.disabled = false;
+      const seg = segments[idx];
+      resultNum.textContent = `מספר ${seg.number || idx+1}`;
+      if(seg.text && seg.text.trim()){
+        resultText.textContent = seg.text.trim();
+        resultText.classList.remove('empty');
+      } else {
+        resultText.textContent = 'לא נכתב טקסט למספר הזה — אפשר להוסיף בעריכה למטה';
+        resultText.classList.add('empty');
+      }
+      resultEl.classList.add('show');
+      playTaDa();
+    }, 10200);
+  }
+
+  // ---- Web Audio music ----
+  let audioCtx = null;
+  let tensionNodes = [];
+
+  function getAudioCtx(){
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+
+  function stopAllTension(){
+    tensionNodes.forEach(n => { try{ n.stop(); }catch(e){} });
+    tensionNodes = [];
+  }
+
+  function playTone(ctx, freq, startTime, duration, vol, type){
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, startTime);
+    gain.gain.setValueAtTime(vol, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.05);
+    tensionNodes.push(osc);
+  }
+
+  function playSnare(ctx, t, vol){
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.15, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/d.length, 2.5);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    // high-pass feel via bandpass
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1800;
+    bp.Q.value = 0.7;
+    g.gain.setValueAtTime(vol, t);
+    src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+    src.start(t);
+    tensionNodes.push(src);
+  }
+
+  function playKick(ctx, t, vol){
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(150, t);
+    osc.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.3);
+    tensionNodes.push(osc);
+  }
+
+  function playTensionMusic(durationSec){
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+
+    // ---- אקורד מתח בורדון (Dm) ----
+    // D2 + A2 + F3 מתמיד ברקע
+    [[73.4, 0.06],[110, 0.04],[174.6, 0.05]].forEach(([f,v]) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = f;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(v, now + 1.5);
+      g.gain.setValueAtTime(v, now + durationSec - 1.5);
+      g.gain.linearRampToValueAtTime(0.001, now + durationSec);
+      // low-pass לרכך
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 400;
+      osc.connect(lp); lp.connect(g); g.connect(ctx.destination);
+      osc.start(now); osc.stop(now + durationSec + 0.1);
+      tensionNodes.push(osc);
+    });
+
+    // ---- מלודיה ברורה: סולם מינורי עולה, ד-מינור ----
+    // D3=146.8, E3=164.8, F3=174.6, G3=196, A3=220, Bb3=233.1, C4=261.6, D4=293.7
+    const scale = [146.8, 164.8, 174.6, 196, 220, 233.1, 261.6, 293.7,
+                   329.6, 349.2, 392, 440, 466.2, 523.3, 587.3, 659.3];
+    // עולה לאט, מאיץ לקראת הסוף
+    const times = [0, 0.9, 1.75, 2.55, 3.3, 4.0, 4.65, 5.25,
+                   5.8, 6.3, 6.75, 7.15, 7.5, 7.8, 8.07, 8.3];
+    const durs  = [0.85,0.82,0.78,0.72,0.67,0.62,0.57,0.52,
+                   0.47,0.42,0.37,0.32,0.27,0.24,0.21,0.18];
+
+    times.forEach((t, i) => {
+      if(i >= scale.length) return;
+      // נגן כל תו + האוקטבה שלו ביחד לצליל עשיר
+      [1, 2].forEach(oct => {
+        playTone(ctx, scale[i]*oct, now+t, durs[i], oct===1 ? 0.13 : 0.07, 'triangle');
+      });
+    });
+
+    // ---- מקצב תוף קלאסי: kick + snare, מאיץ ----
+    // BPM מתחיל ב-80 ועולה ל-160
+    const totalBeats = 28;
+    for(let b = 0; b < totalBeats; b++){
+      const progress = b / totalBeats;
+      const bpm = 80 + progress * 80;
+      // חשב זמן מצטבר
+      let t = 0;
+      for(let k=0; k<b; k++){
+        const p2 = k / totalBeats;
+        t += 60 / (80 + p2*80);
+      }
+      if(t > durationSec - 0.3) break;
+      const beatT = now + t;
+      const vol = 0.3 + progress * 0.5;
+      // kick על כל beat
+      playKick(ctx, beatT, vol);
+      // snare על beats 2 ו-4 (אחרי כל שני kicks)
+      if(b % 2 === 1) playSnare(ctx, beatT, vol * 0.9);
+    }
+
+    // ---- מתח עולה: טרמולו ב-8 שניות ----
+    // צליל חד עולה (risers)
+    const riser = ctx.createOscillator();
+    const rGain = ctx.createGain();
+    riser.type = 'sawtooth';
+    riser.frequency.setValueAtTime(200, now + 5);
+    riser.frequency.exponentialRampToValueAtTime(1800, now + durationSec - 0.2);
+    rGain.gain.setValueAtTime(0, now + 5);
+    rGain.gain.linearRampToValueAtTime(0.12, now + durationSec - 0.5);
+    rGain.gain.linearRampToValueAtTime(0, now + durationSec);
+    const lpR = ctx.createBiquadFilter();
+    lpR.type = 'lowpass'; lpR.frequency.value = 2000;
+    riser.connect(lpR); lpR.connect(rGain); rGain.connect(ctx.destination);
+    riser.start(now + 5); riser.stop(now + durationSec + 0.1);
+    tensionNodes.push(riser);
+  }
+
+  function playTaDa(){
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    // אקורד D מז'ור מנצח
+    [[293.7,0],[369.9,0],[440,0],[587.3,0.1],[880,0.2]].forEach(([f,t]) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = f;
+      g.gain.setValueAtTime(0.22, now+t);
+      g.gain.exponentialRampToValueAtTime(0.0001, now+t+0.9);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(now+t); osc.stop(now+t+1);
+    });
+    // תוף ניצחון
+    [0, 0.1, 0.2, 0.28].forEach(t => playKick(ctx, now+t, 0.7));
+    playSnare(ctx, now+0.3, 0.9);
+  }
+
+  spinBtn.addEventListener('click', spin);
+
+  renderAll();
+</script>
+
+</body>
+</html>
